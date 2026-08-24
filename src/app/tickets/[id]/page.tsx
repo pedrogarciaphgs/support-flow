@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   ArrowLeft,
   CalendarDays,
@@ -8,11 +8,11 @@ import {
   Tag,
   UserRoundCog,
 } from "lucide-react";
-import { CreateCommentForm } from "@/components/tickets/create-comment-form";
-import { UpdateTicketForm } from "@/components/tickets/update-ticket-form";
-import { redirect } from "next/navigation";
+
 import { auth } from "@/auth";
 import { Sidebar } from "@/components/layout/sidebar";
+import { CreateCommentForm } from "@/components/tickets/create-comment-form";
+import { UpdateTicketForm } from "@/components/tickets/update-ticket-form";
 import { prisma } from "@/lib/prisma";
 
 type TicketDetailsPageProps = {
@@ -92,6 +92,44 @@ function formatDate(date: Date) {
   }).format(date);
 }
 
+function formatHistoryAction(action: string) {
+  const labels: Record<string, string> = {
+    STATUS_CHANGED: "alterou o status",
+    ASSIGNEE_CHANGED: "alterou o atendente",
+  };
+
+  return labels[action] ?? action;
+}
+
+function formatHistoryValue(
+  action: string,
+  value: string | null,
+  users: { id: string; name: string }[],
+) {
+  if (!value) {
+    return "Sem responsável";
+  }
+
+  if (action === "STATUS_CHANGED") {
+    const statusLabels: Record<string, string> = {
+      OPEN: "Aberto",
+      IN_PROGRESS: "Em andamento",
+      RESOLVED: "Resolvido",
+      CLOSED: "Fechado",
+    };
+
+    return statusLabels[value] ?? value;
+  }
+
+  if (action === "ASSIGNEE_CHANGED") {
+    const user = users.find((user) => user.id === value);
+
+    return user?.name ?? "Usuário removido";
+  }
+
+  return value;
+}
+
 export default async function TicketDetailsPage({
   params,
 }: TicketDetailsPageProps) {
@@ -140,26 +178,10 @@ export default async function TicketDetailsPage({
     },
   });
 
-  const agents = await prisma.user.findMany({
-    where: {
-      role: {
-        in: ["ADMIN", "AGENT"],
-      },
-    },
-
-    orderBy: {
-      name: "asc",
-    },
-
-    select: {
-      id: true,
-      name: true,
-    },
-  });
-
   if (!ticket) {
     notFound();
   }
+
   const canViewTicket =
     session.user.role === "ADMIN" ||
     session.user.role === "AGENT" ||
@@ -168,6 +190,43 @@ export default async function TicketDetailsPage({
   if (!canViewTicket) {
     notFound();
   }
+
+  const [agents, history] = await Promise.all([
+    prisma.user.findMany({
+      where: {
+        role: {
+          in: ["ADMIN", "AGENT"],
+        },
+      },
+
+      orderBy: {
+        name: "asc",
+      },
+
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+
+    prisma.ticketHistory.findMany({
+      where: {
+        ticketId: ticket.id,
+      },
+
+      orderBy: {
+        createdAt: "desc",
+      },
+
+      include: {
+        user: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    }),
+  ]);
 
   return (
     <main className="flex min-h-screen bg-slate-100">
@@ -267,6 +326,66 @@ export default async function TicketDetailsPage({
                 )}
 
                 <CreateCommentForm ticketId={ticket.id} />
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-200 px-6 py-5">
+                <h2 className="font-semibold text-slate-900">Histórico</h2>
+
+                <p className="text-sm text-slate-500">
+                  Alterações realizadas neste chamado
+                </p>
+              </div>
+
+              <div className="p-6">
+                {history.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-slate-500">
+                    Nenhuma alteração registrada.
+                  </p>
+                ) : (
+                  <div className="space-y-5">
+                    {history.map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative border-l-2 border-slate-200 pl-5"
+                      >
+                        <div className="absolute -left-1.25 top-1.5 h-2 w-2 rounded-full bg-indigo-600" />
+
+                        <p className="text-sm text-slate-700">
+                          <span className="font-semibold text-slate-900">
+                            {item.user.name}
+                          </span>{" "}
+                          {formatHistoryAction(item.action)}
+                        </p>
+
+                        <div className="mt-1 text-sm">
+                          <span className="text-slate-500">
+                            {formatHistoryValue(
+                              item.action,
+                              item.oldValue,
+                              agents,
+                            )}
+                          </span>
+
+                          <span className="mx-2 text-slate-400">→</span>
+
+                          <span className="font-medium text-slate-700">
+                            {formatHistoryValue(
+                              item.action,
+                              item.newValue,
+                              agents,
+                            )}
+                          </span>
+                        </div>
+
+                        <p className="mt-1 text-xs text-slate-400">
+                          {formatDate(item.createdAt)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
           </div>
@@ -374,6 +493,7 @@ export default async function TicketDetailsPage({
                   </p>
                 </div>
               </div>
+
               {(session.user.role === "ADMIN" ||
                 session.user.role === "AGENT") && (
                 <UpdateTicketForm
