@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -21,6 +23,7 @@ type UpdateTicketFormProps = {
   currentStatus: string;
   currentAssignedToId: string | null;
   agents: Agent[];
+  isAdmin: boolean;
 };
 
 export function UpdateTicketForm({
@@ -28,7 +31,10 @@ export function UpdateTicketForm({
   currentStatus,
   currentAssignedToId,
   agents,
+  isAdmin,
 }: UpdateTicketFormProps) {
+  const router = useRouter();
+
   const [state, formAction, pending] = useActionState(
     updateTicket,
     initialState,
@@ -37,8 +43,9 @@ export function UpdateTicketForm({
   useEffect(() => {
     if (state.success) {
       toast.success(state.message);
+      router.refresh();
     }
-  }, [state]);
+  }, [state, router]);
 
   return (
     <form
@@ -62,6 +69,7 @@ export function UpdateTicketForm({
         </label>
 
         <select
+          key={currentStatus}
           id="status"
           name="status"
           defaultValue={currentStatus}
@@ -74,29 +82,32 @@ export function UpdateTicketForm({
         </select>
       </div>
 
-      <div>
-        <label
-          htmlFor="assignedToId"
-          className="mb-2 block text-sm font-medium text-slate-700"
-        >
-          Atendente responsável
-        </label>
+      {isAdmin && (
+        <div>
+          <label
+            htmlFor="assignedToId"
+            className="mb-2 block text-sm font-medium text-slate-700"
+          >
+            Atendente responsável
+          </label>
 
-        <select
-          id="assignedToId"
-          name="assignedToId"
-          defaultValue={currentAssignedToId ?? ""}
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-        >
-          <option value="">Não atribuído</option>
+          <select
+            key={currentAssignedToId ?? "unassigned"}
+            id="assignedToId"
+            name="assignedToId"
+            defaultValue={currentAssignedToId ?? ""}
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+          >
+            <option value="">Não atribuído</option>
 
-          {agents.map((agent) => (
-            <option key={agent.id} value={agent.id}>
-              {agent.name}
-            </option>
-          ))}
-        </select>
-      </div>
+            {agents.map((agent) => (
+              <option key={agent.id} value={agent.id}>
+                {agent.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <button
         type="submit"
@@ -110,3 +121,4 @@ export function UpdateTicketForm({
     </form>
   );
 }
+

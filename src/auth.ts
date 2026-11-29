@@ -1,3 +1,4 @@
+
 import { compare } from "bcryptjs";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -45,7 +46,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           },
         });
 
-        if (!user) {
+        if (!user || !user.isActive) {
           return null;
         }
 
@@ -79,26 +80,45 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
 
     async session({ session, token }) {
-      if (session.user && token.id) {
-        const user = await prisma.user.findUnique({
-          where: {
-            id: token.id as string,
-          },
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            role: true,
-          },
-        });
-
-        if (user) {
-          session.user.id = user.id;
-          session.user.name = user.name;
-          session.user.email = user.email;
-          session.user.role = user.role;
-        }
+      if (!session.user) {
+        return session;
       }
+
+      if (!token.id) {
+        session.user.id = "";
+        session.user.role = "USER";
+        session.user.name = "";
+        session.user.email = "";
+
+        return session;
+      }
+
+      const user = await prisma.user.findUnique({
+        where: {
+          id: token.id as string,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isActive: true,
+        },
+      });
+
+      if (!user || !user.isActive) {
+        session.user.id = "";
+        session.user.role = "USER";
+        session.user.name = "";
+        session.user.email = "";
+
+        return session;
+      }
+
+      session.user.id = user.id;
+      session.user.name = user.name;
+      session.user.email = user.email;
+      session.user.role = user.role;
 
       return session;
     },

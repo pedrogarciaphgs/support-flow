@@ -501,6 +501,7 @@ export default async function TicketDetailsPage({
                   currentStatus={ticket.status}
                   currentAssignedToId={ticket.assignedToId}
                   agents={agents}
+                  isAdmin={session.user.role === "ADMIN"}
                 />
               )}
             </div>

@@ -1,11 +1,13 @@
+
 "use server";
 
 import { hash } from "bcryptjs";
 import { revalidatePath } from "next/cache";
 
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { createUserSchema } from "@/schemas/user-schema";
-import { auth } from "@/auth";
+
 export type CreateUserState = {
   success: boolean;
   message: string;
@@ -17,7 +19,7 @@ export async function createUser(
 ): Promise<CreateUserState> {
   const session = await auth();
 
-  if (!session?.user) {
+  if (!session?.user?.id) {
     return {
       success: false,
       message: "Você precisa estar autenticado.",
@@ -30,6 +32,7 @@ export async function createUser(
       message: "Somente administradores podem criar usuários.",
     };
   }
+
   const parsedData = createUserSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
@@ -81,6 +84,18 @@ export async function createUser(
       message: "Usuário criado com sucesso!",
     };
   } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      return {
+        success: false,
+        message: "Já existe um usuário cadastrado com esse email.",
+      };
+    }
+
     console.error("Erro ao criar usuário:", error);
 
     return {

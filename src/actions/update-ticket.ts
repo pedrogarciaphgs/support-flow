@@ -8,9 +8,7 @@ import { prisma } from "@/lib/prisma";
 
 const updateTicketSchema = z.object({
   ticketId: z.string().min(1, "Chamado inválido."),
-
   status: z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]),
-
   assignedToId: z.string().optional(),
 });
 
@@ -32,17 +30,33 @@ export async function updateTicket(
     };
   }
 
-  if (session.user.role !== "ADMIN" && session.user.role !== "AGENT") {
+  const isAdmin = session.user.role === "ADMIN";
+  const isAgent = session.user.role === "AGENT";
+
+  if (!isAdmin && !isAgent) {
     return {
       success: false,
       message: "Você não possui permissão para atualizar chamados.",
     };
   }
 
+  // AGENT não pode modificar a atribuição, nem enviando
+  // manualmente o campo pelo formulário.
+  if (isAgent && formData.has("assignedToId")) {
+    return {
+      success: false,
+      message: "Somente administradores podem alterar o responsável.",
+    };
+  }
+
+  const shouldUpdateAssignee = isAdmin && formData.has("assignedToId");
+
   const parsedData = updateTicketSchema.safeParse({
     ticketId: formData.get("ticketId"),
     status: formData.get("status"),
-    assignedToId: formData.get("assignedToId") || undefined,
+    assignedToId: shouldUpdateAssignee
+      ? formData.get("assignedToId")
+      : undefined,
   });
 
   if (!parsedData.success) {
@@ -71,7 +85,8 @@ export async function updateTicket(
       };
     }
 
-    if (parsedData.data.assignedToId) {
+    // Somente ADMIN pode validar e modificar o responsável.
+    if (shouldUpdateAssignee && parsedData.data.assignedToId) {
       const agent = await prisma.user.findFirst({
         where: {
           id: parsedData.data.assignedToId,
@@ -92,7 +107,11 @@ export async function updateTicket(
       }
     }
 
-    const newAssignedToId = parsedData.data.assignedToId ?? null;
+    // AGENT preserva o responsável atual.
+    // ADMIN pode atribuir ou remover a atribuição.
+    const newAssignedToId = shouldUpdateAssignee
+      ? parsedData.data.assignedToId || null
+      : ticket.assignedToId;
 
     const historyEntries: {
       ticketId: string;
@@ -112,7 +131,7 @@ export async function updateTicket(
       });
     }
 
-    if (ticket.assignedToId !== newAssignedToId) {
+    if (shouldUpdateAssignee && ticket.assignedToId !== newAssignedToId) {
       historyEntries.push({
         ticketId: ticket.id,
         userId: session.user.id,
@@ -127,10 +146,11 @@ export async function updateTicket(
         where: {
           id: ticket.id,
         },
-
         data: {
           status: parsedData.data.status,
-          assignedToId: newAssignedToId,
+          ...(shouldUpdateAssignee && {
+            assignedToId: newAssignedToId,
+          }),
         },
       });
 

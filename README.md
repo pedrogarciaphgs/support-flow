@@ -29,11 +29,11 @@ O projeto simula um ambiente de suporte com três níveis de acesso: administrad
 
 ### Perfis de acesso
 
-| Perfil | Responsabilidade |
-|---|---|
-| ADMIN | Administração do sistema |
-| AGENT | Atendimento e gerenciamento de chamados atribuídos |
-| USER | Abertura e acompanhamento de chamados |
+| Perfil | Responsabilidade                                   |
+| ------ | -------------------------------------------------- |
+| ADMIN  | Administração do sistema                           |
+| AGENT  | Atendimento e gerenciamento de chamados atribuídos |
+| USER   | Abertura e acompanhamento de chamados              |
 
 ## Pré-requisitos
 
@@ -130,23 +130,23 @@ http://localhost:3000
 
 Após executar o seed:
 
-| Perfil | E-mail | Senha |
-|---|---|---|
-| Administrador | pedro@supportflow.dev | 123456 |
-| Agente | mariana@supportflow.dev | 123456 |
-| Usuário | carlos@supportflow.dev | 123456 |
+| Perfil        | E-mail                  | Senha  |
+| ------------- | ----------------------- | ------ |
+| Administrador | pedro@supportflow.dev   | 123456 |
+| Agente        | mariana@supportflow.dev | 123456 |
+| Usuário       | carlos@supportflow.dev  | 123456 |
 
 **Atenção:** essas credenciais são exclusivamente para desenvolvimento e testes. Não as utilize em produção.
 
 ## Scripts disponíveis
 
-| Comando | Descrição |
-|---|---|
-| `npm run dev` | Inicia o servidor de desenvolvimento |
-| `npm run build` | Gera a build de produção |
-| `npm run start` | Inicia a aplicação em produção |
-| `npm run lint` | Executa o ESLint |
-| `npm run db:seed` | Executa o seed do banco |
+| Comando           | Descrição                            |
+| ----------------- | ------------------------------------ |
+| `npm run dev`     | Inicia o servidor de desenvolvimento |
+| `npm run build`   | Gera a build de produção             |
+| `npm run start`   | Inicia a aplicação em produção       |
+| `npm run lint`    | Executa o ESLint                     |
+| `npm run db:seed` | Executa o seed do banco              |
 
 ## Banco de dados
 

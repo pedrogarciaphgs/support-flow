@@ -1,16 +1,19 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 
+import { auth } from "@/auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TicketFilters } from "@/components/tickets/ticket-filters";
 import { TicketPagination } from "@/components/tickets/ticket-pagination";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
 
-type TicketStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED";
+const TICKET_STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"] as const;
 
-type TicketPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+const TICKET_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
+
+type TicketStatus = (typeof TICKET_STATUSES)[number];
+type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 type TicketsPageProps = {
   searchParams: Promise<{
@@ -83,39 +86,48 @@ function formatDate(date: Date) {
 export default async function TicketsPage({ searchParams }: TicketsPageProps) {
   const session = await auth();
 
-  if (!session?.user) {
+  if (!session?.user?.id) {
     redirect("/login");
   }
+
   const filters = await searchParams;
 
-  const search = filters.search?.trim() ?? "";
-  const status = filters.status;
-  const priority = filters.priority;
+  // Limita o tamanho da pesquisa.
+  const search = (filters.search ?? "").trim().slice(0, 100);
+
+  // Aceita somente valores previstos no sistema.
+  const status = TICKET_STATUSES.includes(filters.status as TicketStatus)
+    ? (filters.status as TicketStatus)
+    : undefined;
+
+  const priority = TICKET_PRIORITIES.includes(
+    filters.priority as TicketPriority,
+  )
+    ? (filters.priority as TicketPriority)
+    : undefined;
 
   const pageSize = 5;
   const requestedPage = Number(filters.page ?? "1");
 
-  const currentPage =
-    Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const validPage =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+
+  // Apenas ADMIN e AGENT podem visualizar todos os chamados.
+  // Qualquer outro perfil fica limitado aos próprios chamados.
+  const isPrivileged =
+    session.user.role === "ADMIN" || session.user.role === "AGENT";
 
   const where = {
-    ...(session.user.role === "USER"
+    ...(!isPrivileged
       ? {
           requesterId: session.user.id,
         }
       : {}),
 
-    ...(status
-      ? {
-          status: status as TicketStatus,
-        }
-      : {}),
-
-    ...(priority
-      ? {
-          priority: priority as TicketPriority,
-        }
-      : {}),
+    ...(status ? { status } : {}),
+    ...(priority ? { priority } : {}),
 
     ...(search
       ? {
@@ -147,32 +159,29 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
       : {}),
   };
 
-  const [tickets, totalTickets] = await Promise.all([
-    prisma.ticket.findMany({
-      where,
-
-      skip: (currentPage - 1) * pageSize,
-      take: pageSize,
-
-      orderBy: {
-        createdAt: "desc",
-      },
-
-      include: {
-        requester: {
-          select: {
-            name: true,
-          },
-        },
-      },
-    }),
-
-    prisma.ticket.count({
-      where,
-    }),
-  ]);
+  // Conta primeiro para impedir consultas com skip exagerado.
+  const totalTickets = await prisma.ticket.count({ where });
 
   const totalPages = Math.max(1, Math.ceil(totalTickets / pageSize));
+
+  // Impede que a página solicitada ultrapasse o total disponível.
+  const currentPage = Math.min(validPage, totalPages);
+
+  const tickets = await prisma.ticket.findMany({
+    where,
+    skip: (currentPage - 1) * pageSize,
+    take: pageSize,
+    orderBy: {
+      createdAt: "desc",
+    },
+    include: {
+      requester: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  });
 
   return (
     <main className="flex min-h-screen bg-slate-100">
@@ -182,6 +191,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
           role: session.user.role,
         }}
       />
+
       <section className="min-w-0 flex-1">
         <header className="border-b border-slate-200 bg-white px-8 py-5">
           <div className="flex items-center justify-between">
@@ -189,7 +199,7 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
               <h1 className="text-2xl font-bold text-slate-900">Chamados</h1>
 
               <p className="text-sm text-slate-500">
-                Gerencie todos os chamados do sistema
+                Gerencie os chamados do sistema
               </p>
             </div>
 
@@ -212,13 +222,9 @@ export default async function TicketsPage({ searchParams }: TicketsPageProps) {
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                   <tr>
                     <th className="px-6 py-4 font-medium">Chamado</th>
-
                     <th className="px-6 py-4 font-medium">Solicitante</th>
-
                     <th className="px-6 py-4 font-medium">Prioridade</th>
-
                     <th className="px-6 py-4 font-medium">Status</th>
-
                     <th className="px-6 py-4 font-medium">Criado em</th>
                   </tr>
                 </thead>
