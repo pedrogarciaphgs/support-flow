@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -41,9 +42,10 @@ export async function createTicket(
   }
 
   try {
-    const requester = await prisma.user.findUnique({
+    const requester = await prisma.user.findFirst({
       where: {
         id: session.user.id,
+        isActive: true,
       },
       select: {
         id: true,
@@ -53,7 +55,7 @@ export async function createTicket(
     if (!requester) {
       return {
         success: false,
-        message: "Usuário autenticado não encontrado.",
+        message: "Sua conta está desativada ou não foi encontrada.",
       };
     }
 

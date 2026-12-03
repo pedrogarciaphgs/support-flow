@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -40,9 +41,10 @@ export async function createComment(
 
   try {
     const [author, ticket] = await Promise.all([
-      prisma.user.findUnique({
+      prisma.user.findFirst({
         where: {
           id: session.user.id,
+          isActive: true,
         },
         select: {
           id: true,
@@ -63,7 +65,7 @@ export async function createComment(
     if (!author) {
       return {
         success: false,
-        message: "Usuário autenticado não encontrado.",
+        message: "Sua conta está desativada ou não foi encontrada.",
       };
     }
 
@@ -77,7 +79,7 @@ export async function createComment(
     const canComment =
       session.user.role === "ADMIN" ||
       session.user.role === "AGENT" ||
-      ticket.requesterId === session.user.id;
+      ticket.requesterId === author.id;
 
     if (!canComment) {
       return {

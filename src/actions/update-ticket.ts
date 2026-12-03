@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -30,31 +31,10 @@ export async function updateTicket(
     };
   }
 
-  const isAdmin = session.user.role === "ADMIN";
-  const isAgent = session.user.role === "AGENT";
-
-  if (!isAdmin && !isAgent) {
-    return {
-      success: false,
-      message: "Você não possui permissão para atualizar chamados.",
-    };
-  }
-
-  // AGENT não pode modificar a atribuição, nem enviando
-  // manualmente o campo pelo formulário.
-  if (isAgent && formData.has("assignedToId")) {
-    return {
-      success: false,
-      message: "Somente administradores podem alterar o responsável.",
-    };
-  }
-
-  const shouldUpdateAssignee = isAdmin && formData.has("assignedToId");
-
   const parsedData = updateTicketSchema.safeParse({
     ticketId: formData.get("ticketId"),
     status: formData.get("status"),
-    assignedToId: shouldUpdateAssignee
+    assignedToId: formData.has("assignedToId")
       ? formData.get("assignedToId")
       : undefined,
   });
@@ -67,6 +47,44 @@ export async function updateTicket(
   }
 
   try {
+    const currentUser = await prisma.user.findFirst({
+      where: {
+        id: session.user.id,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        role: true,
+      },
+    });
+
+    if (!currentUser) {
+      return {
+        success: false,
+        message: "Sua conta está desativada ou não foi encontrada.",
+      };
+    }
+
+    const isAdmin = currentUser.role === "ADMIN";
+    const isAgent = currentUser.role === "AGENT";
+
+    if (!isAdmin && !isAgent) {
+      return {
+        success: false,
+        message: "Você não possui permissão para atualizar chamados.",
+      };
+    }
+
+    if (isAgent && formData.has("assignedToId")) {
+      return {
+        success: false,
+        message: "Somente administradores podem alterar o responsável.",
+      };
+    }
+
+    const shouldUpdateAssignee =
+      isAdmin && formData.has("assignedToId");
+
     const ticket = await prisma.ticket.findUnique({
       where: {
         id: parsedData.data.ticketId,
@@ -85,11 +103,11 @@ export async function updateTicket(
       };
     }
 
-    // Somente ADMIN pode validar e modificar o responsável.
     if (shouldUpdateAssignee && parsedData.data.assignedToId) {
       const agent = await prisma.user.findFirst({
         where: {
           id: parsedData.data.assignedToId,
+          isActive: true,
           role: {
             in: ["ADMIN", "AGENT"],
           },
@@ -102,13 +120,11 @@ export async function updateTicket(
       if (!agent) {
         return {
           success: false,
-          message: "Atendente inválido.",
+          message: "Atendente inválido ou desativado.",
         };
       }
     }
 
-    // AGENT preserva o responsável atual.
-    // ADMIN pode atribuir ou remover a atribuição.
     const newAssignedToId = shouldUpdateAssignee
       ? parsedData.data.assignedToId || null
       : ticket.assignedToId;
@@ -124,7 +140,7 @@ export async function updateTicket(
     if (ticket.status !== parsedData.data.status) {
       historyEntries.push({
         ticketId: ticket.id,
-        userId: session.user.id,
+        userId: currentUser.id,
         action: "STATUS_CHANGED",
         oldValue: ticket.status,
         newValue: parsedData.data.status,
@@ -134,7 +150,7 @@ export async function updateTicket(
     if (shouldUpdateAssignee && ticket.assignedToId !== newAssignedToId) {
       historyEntries.push({
         ticketId: ticket.id,
-        userId: session.user.id,
+        userId: currentUser.id,
         action: "ASSIGNEE_CHANGED",
         oldValue: ticket.assignedToId,
         newValue: newAssignedToId,
