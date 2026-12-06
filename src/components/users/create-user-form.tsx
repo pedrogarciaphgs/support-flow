@@ -70,6 +70,7 @@ export function CreateUserForm() {
             name="email"
             type="email"
             required
+            maxLength={254}
             placeholder="usuario@supportflow.dev"
             className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
@@ -88,9 +89,9 @@ export function CreateUserForm() {
             name="password"
             type="password"
             required
-            minLength={6}
-            maxLength={100}
-            placeholder="Mínimo de 6 caracteres"
+            minLength={12}
+maxLength={72}
+placeholder="Mínimo de 12 caracteres"
             className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
         </div>

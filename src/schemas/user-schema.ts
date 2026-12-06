@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const createUserSchema = z.object({
@@ -10,13 +11,19 @@ export const createUserSchema = z.object({
   email: z
     .string()
     .trim()
-    .email("Informe um email válido.")
-    .transform((email) => email.toLowerCase()),
+    .toLowerCase()
+    .max(254, "O email informado é muito longo.")
+    .email("Informe um email válido."),
 
   password: z
     .string()
-    .min(6, "A senha precisa ter pelo menos 6 caracteres.")
-    .max(100, "A senha pode ter no máximo 100 caracteres."),
+    .min(12, "A senha precisa ter pelo menos 12 caracteres.")
+    .refine(
+      (password) => new TextEncoder().encode(password).length <= 72,
+      {
+        message: "A senha pode ter no máximo 72 bytes.",
+      },
+    ),
 
   role: z.enum(["ADMIN", "AGENT", "USER"]),
 });
