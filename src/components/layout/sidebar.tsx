@@ -1,5 +1,5 @@
 "use client";
-
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -76,8 +76,13 @@ export function Sidebar({ user }: SidebarProps) {
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col bg-slate-950 px-4 py-6 text-white">
       <div className="mb-10 flex items-center gap-3 px-2">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600">
-          <TicketCheck size={22} />
+        <div className="relative h-10 w-10 shrink-0">
+          <Image
+            src="/images/supportflow-logo.png"
+            alt="SupportFlow"
+            fill
+            className="scale-150 object-contain"
+          />
         </div>
 
         <span className="text-xl font-bold">SupportFlow</span>
