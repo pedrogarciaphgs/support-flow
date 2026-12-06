@@ -1,3 +1,4 @@
+
 "use server";
 
 import bcrypt from "bcryptjs";
@@ -23,21 +24,38 @@ export async function changePassword(
     };
   }
 
-  const currentPassword = String(formData.get("currentPassword") ?? "");
-  const newPassword = String(formData.get("newPassword") ?? "");
-  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+  const currentPassword = formData.get("currentPassword");
+  const newPassword = formData.get("newPassword");
+  const confirmPassword = formData.get("confirmPassword");
 
-  if (!currentPassword || !newPassword || !confirmPassword) {
+  if (
+    typeof currentPassword !== "string" ||
+    typeof newPassword !== "string" ||
+    typeof confirmPassword !== "string" ||
+    !currentPassword ||
+    !newPassword ||
+    !confirmPassword
+  ) {
     return {
       success: false,
       message: "Preencha todos os campos.",
     };
   }
 
-  if (newPassword.length < 6) {
+  if (newPassword.length < 12) {
     return {
       success: false,
-      message: "A nova senha deve ter pelo menos 6 caracteres.",
+      message: "A nova senha deve ter pelo menos 12 caracteres.",
+    };
+  }
+
+  if (
+    Buffer.byteLength(currentPassword, "utf8") > 72 ||
+    Buffer.byteLength(newPassword, "utf8") > 72
+  ) {
+    return {
+      success: false,
+      message: "A senha não pode ultrapassar 72 bytes.",
     };
   }
 
@@ -48,10 +66,18 @@ export async function changePassword(
     };
   }
 
+  if (currentPassword === newPassword) {
+    return {
+      success: false,
+      message: "A nova senha deve ser diferente da atual.",
+    };
+  }
+
   try {
-    const user = await prisma.user.findUnique({
+    const user = await prisma.user.findFirst({
       where: {
         id: session.user.id,
+        isActive: true,
       },
       select: {
         id: true,
@@ -62,7 +88,7 @@ export async function changePassword(
     if (!user) {
       return {
         success: false,
-        message: "Usuário não encontrado.",
+        message: "Sua conta está desativada ou não foi encontrada.",
       };
     }
 
@@ -78,16 +104,25 @@ export async function changePassword(
       };
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
 
-    await prisma.user.update({
+    const result = await prisma.user.updateMany({
       where: {
         id: user.id,
+        isActive: true,
+        password: user.password,
       },
       data: {
         password: hashedPassword,
       },
     });
+
+    if (result.count !== 1) {
+      return {
+        success: false,
+        message: "Não foi possível alterar a senha. Tente novamente.",
+      };
+    }
 
     return {
       success: true,

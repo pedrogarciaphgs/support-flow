@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -23,24 +24,41 @@ export async function updateProfile(
     };
   }
 
-  const name = String(formData.get("name") ?? "").trim();
+  const rawName = formData.get("name");
 
-  if (name.length < 2) {
+  if (typeof rawName !== "string") {
     return {
       success: false,
       message: "Informe um nome válido.",
     };
   }
 
+  const name = rawName.trim();
+
+  if (name.length < 2 || name.length > 100) {
+    return {
+      success: false,
+      message: "O nome deve ter entre 2 e 100 caracteres.",
+    };
+  }
+
   try {
-    await prisma.user.update({
+    const result = await prisma.user.updateMany({
       where: {
         id: session.user.id,
+        isActive: true,
       },
       data: {
         name,
       },
     });
+
+    if (result.count !== 1) {
+      return {
+        success: false,
+        message: "Sua conta está desativada ou não foi encontrada.",
+      };
+    }
 
     revalidatePath("/", "layout");
 
