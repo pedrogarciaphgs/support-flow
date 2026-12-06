@@ -6,6 +6,38 @@ O SupportFlow simula um ambiente real de atendimento técnico, permitindo que us
 
 **Versão:** 0.1.0
 
+## Demonstração da aplicação
+
+### Tela de login
+
+Autenticação de usuários e controle de acesso ao sistema.
+
+![Login](docs/screenshots/login.png)
+
+### Dashboard
+
+Visão geral dos chamados, indicadores de atendimento e atividades recentes.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Gerenciamento de chamados
+
+Listagem de chamados com pesquisa, filtros, prioridades e status.
+
+![Chamados](docs/screenshots/tickets.png)
+
+### Detalhes do chamado
+
+Acompanhamento de solicitações, comentários, atribuição de responsáveis e histórico de alterações.
+
+![Detalhes do chamado](docs/screenshots/ticket-details.png)
+
+### Gerenciamento de usuários
+
+Administração de contas, permissões e controle de usuários ativos e inativos.
+
+![Usuários](docs/screenshots/users.png)
+
 ## Funcionalidades
 
 ### Autenticação e segurança
