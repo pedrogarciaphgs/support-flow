@@ -1,67 +1,170 @@
 # SupportFlow
 
-**SupportFlow** é uma aplicação web de gerenciamento de chamados de suporte técnico (Help Desk), desenvolvida com foco em organização, controle de acesso e rastreabilidade das operações.
+Sistema full-stack de gerenciamento de chamados de suporte técnico (Help Desk), desenvolvido com foco em segurança, controle de acesso, organização e rastreabilidade das operações.
 
-O projeto simula um ambiente de suporte com três níveis de acesso: administrador, agente de suporte e usuário.
+O SupportFlow simula um ambiente real de atendimento técnico, permitindo que usuários registrem solicitações, atendentes gerenciem chamados e administradores controlem os recursos do sistema.
 
-## Tecnologias
-
-- **Next.js 16** — framework full-stack React.
-- **React 19** — construção da interface.
-- **TypeScript** — tipagem estática.
-- **PostgreSQL 17** — banco de dados relacional.
-- **Prisma ORM 7** — acesso e gerenciamento do banco de dados.
-- **Auth.js** — autenticação e gerenciamento de sessões.
-- **bcryptjs** — hash de senhas.
-- **Zod** — validação de dados.
-- **Tailwind CSS 4** — estilização.
-- **Docker** — ambiente de banco de dados.
+**Versão:** 0.1.0
 
 ## Funcionalidades
 
-- Autenticação de usuários.
+### Autenticação e segurança
+
+- Autenticação por e-mail e senha.
+- Gerenciamento de sessões com JWT.
 - Controle de acesso baseado em papéis (RBAC).
-- Gerenciamento de chamados.
-- Atribuição de chamados a agentes.
-- Controle de status e prioridades.
+- Hash de senhas com bcrypt.
+- Validação de dados no servidor com Zod.
+- Rate Limiting persistente no PostgreSQL.
+- Bloqueio temporário após tentativas excessivas de login.
+- Bloqueio de acesso para contas desativadas.
+- Proteção das Server Actions.
+- Política de senha com mínimo de 12 caracteres para novas senhas.
+
+### Gerenciamento de chamados
+
+- Criação e visualização de chamados.
+- Atribuição de responsáveis.
+- Gerenciamento de status e prioridades.
+- Classificação por categoria.
 - Comentários nos chamados.
-- Histórico de alterações dos chamados.
+- Histórico de alterações.
+- Pesquisa, filtros e paginação.
+- Validação de responsáveis ativos.
 
-### Perfis de acesso
+### Gerenciamento de usuários
 
-| Perfil | Responsabilidade                                   |
-| ------ | -------------------------------------------------- |
-| ADMIN  | Administração do sistema                           |
-| AGENT  | Atendimento e gerenciamento de chamados atribuídos |
-| USER   | Abertura e acompanhamento de chamados              |
+- Cadastro de usuários.
+- Definição de perfis de acesso.
+- Ativação e desativação de contas.
+- Visualização de indicadores de atividade.
+- Proteção contra desativação da própria conta.
+- Proteção contra desativação do último administrador ativo.
+
+### Dashboard e configurações
+
+- Indicadores de chamados.
+- Listagem de chamados recentes.
+- Pesquisa integrada de chamados.
+- Estatísticas de acordo com o perfil de acesso.
+- Atualização de perfil.
+- Alteração de senha.
+- Notificações visuais de sucesso e erro.
+
+## Controle de acesso (RBAC)
+
+| Funcionalidade                | ADMIN | AGENT | USER              |
+| ----------------------------- | ----- | ----- | ----------------- |
+| Visualizar todos os chamados  | Sim   | Sim   | Não               |
+| Visualizar próprios chamados  | Sim   | Sim   | Sim               |
+| Criar chamados                | Sim   | Sim   | Sim               |
+| Adicionar comentários         | Sim   | Sim   | Próprios chamados |
+| Alterar status                | Sim   | Sim   | Não               |
+| Atribuir responsáveis         | Sim   | Não   | Não               |
+| Cadastrar usuários            | Sim   | Não   | Não               |
+| Ativar e desativar usuários   | Sim   | Não   | Não               |
+| Visualizar indicadores gerais | Sim   | Sim   | Não               |
+| Atualizar próprio perfil      | Sim   | Sim   | Sim               |
+| Alterar própria senha         | Sim   | Sim   | Sim               |
+
+## Tecnologias
+
+| Tecnologia     | Finalidade                 |
+| -------------- | -------------------------- |
+| Next.js 16     | Framework full-stack       |
+| React 19       | Interface de usuário       |
+| TypeScript     | Tipagem estática           |
+| PostgreSQL 17  | Banco de dados relacional  |
+| Prisma ORM 7   | Persistência e migrations  |
+| Auth.js        | Autenticação e sessões     |
+| bcryptjs       | Hash de senhas             |
+| Zod            | Validação de dados         |
+| Tailwind CSS 4 | Estilização                |
+| Lucide React   | Ícones                     |
+| Sonner         | Notificações               |
+| Docker Compose | Ambiente de banco de dados |
+| ESLint         | Qualidade de código        |
+| Git            | Controle de versão         |
+
+## Arquitetura
+
+A aplicação utiliza uma arquitetura full-stack baseada no Next.js App Router.
+
+- Server Components para consultas e renderização no servidor.
+- Client Components para formulários e interações.
+- Server Actions para operações de escrita.
+- Prisma ORM para comunicação com o banco de dados.
+- Schemas de validação para entradas de dados.
+- Autenticação e autorização executadas no servidor.
+- Transações para atualização de chamados e registro de histórico.
+
+### Fluxo de uma operação
+
+```mermaid
+flowchart TD
+    A[Interface do usuário] --> B[Server Action]
+    B --> C[Autenticação]
+    C --> D[Validação de permissões]
+    D --> E[Validação dos dados]
+    E --> F[Prisma ORM]
+    F --> G[(PostgreSQL)]
+    G --> H[Resposta da operação]
+    H --> I[Atualização da interface]
+```
+
+## Modelo de dados
+
+O banco de dados é composto pelas seguintes entidades:
+
+| Entidade       | Responsabilidade                       |
+| -------------- | -------------------------------------- |
+| User           | Usuários, credenciais e permissões     |
+| Ticket         | Chamados de suporte                    |
+| Comment        | Comunicação nos chamados               |
+| TicketHistory  | Histórico de alterações                |
+| LoginRateLimit | Controle de tentativas de autenticação |
+
+## Estrutura do projeto
+
+```text
+support-flow/
+├── prisma/
+│   ├── migrations/
+│   ├── schema.prisma
+│   └── seed.ts
+├── src/
+│   ├── actions/
+│   ├── app/
+│   ├── components/
+│   ├── generated/
+│   ├── lib/
+│   ├── schemas/
+│   ├── auth.ts
+│   └── proxy.ts
+├── compose.yaml
+├── prisma.config.ts
+├── package.json
+├── .env.example
+└── README.md
+```
 
 ## Pré-requisitos
 
-Antes de iniciar, instale:
-
-- Node.js 24 ou superior.
+- Node.js 24.
 - npm.
 - Git.
 - Docker Desktop ou Docker Engine com Docker Compose.
 
-## Instalação
+## Instalação e execução
 
 ### 1. Clonar o repositório
 
 ```bash
-git clone <URL_DO_REPOSITORIO>
+git clone https://github.com/pedrogarciaphgs/support-flow.git
 cd support-flow
 ```
 
-### 2. Instalar as dependências
-
-```bash
-npm ci
-```
-
-### 3. Configurar as variáveis de ambiente
-
-Crie seu arquivo local:
+### 2. Configurar as variáveis de ambiente
 
 ```bash
 cp .env.example .env
@@ -73,26 +176,28 @@ Gere uma chave secreta:
 openssl rand -base64 32
 ```
 
-Copie o resultado e substitua o valor de `AUTH_SECRET` no arquivo `.env`.
-
-O arquivo deverá conter:
+Configure o arquivo `.env`:
 
 ```env
 DATABASE_URL="postgresql://supportflow:supportflow@localhost:5432/supportflow"
 AUTH_SECRET="SUA_CHAVE_SECRETA"
 ```
 
-**Importante:** nunca envie seu arquivo `.env` ou suas credenciais reais para o GitHub.
+Nunca versione o arquivo `.env` ou credenciais reais.
+
+### 3. Instalar as dependências
+
+```bash
+npm ci
+```
 
 ### 4. Iniciar o PostgreSQL
-
-Na raiz do projeto:
 
 ```bash
 docker compose up -d
 ```
 
-Verifique o estado do container:
+Verificar o container:
 
 ```bash
 docker compose ps
@@ -101,20 +206,19 @@ docker compose ps
 ### 5. Aplicar as migrations
 
 ```bash
-npx prisma migrate dev
+npx prisma migrate deploy
+npx prisma generate
 ```
-
-Esse comando cria a estrutura do banco de dados com base nas migrations versionadas no projeto.
 
 ### 6. Popular o banco de dados
 
 ```bash
-npx prisma db seed
+npm run db:seed
 ```
 
 O seed cria usuários e chamados de demonstração.
 
-**Atenção:** o seed atual remove os dados existentes de comentários, chamados e usuários antes de recriar os registros de demonstração. Utilize apenas em ambiente de desenvolvimento.
+> Atenção: o seed remove dados existentes antes de recriar os registros de demonstração. Utilize exclusivamente em um banco de desenvolvimento.
 
 ### 7. Executar a aplicação
 
@@ -130,71 +234,89 @@ http://localhost:3000
 
 Após executar o seed:
 
-| Perfil        | E-mail                  | Senha  |
-| ------------- | ----------------------- | ------ |
-| Administrador | pedro@supportflow.dev   | 123456 |
-| Agente        | mariana@supportflow.dev | 123456 |
-| Usuário       | carlos@supportflow.dev  | 123456 |
+| Perfil | E-mail                  | Senha  |
+| ------ | ----------------------- | ------ |
+| ADMIN  | pedro@supportflow.dev   | 123456 |
+| AGENT  | mariana@supportflow.dev | 123456 |
+| USER   | carlos@supportflow.dev  | 123456 |
 
-**Atenção:** essas credenciais são exclusivamente para desenvolvimento e testes. Não as utilize em produção.
+Essas credenciais são destinadas exclusivamente ao ambiente local de demonstração. As senhas iniciais do seed são legadas e não representam a política aplicada à criação de novas contas.
+
+Nunca utilize essas credenciais em produção.
+
+## Rate Limiting
+
+O sistema possui proteção contra tentativas excessivas de autenticação.
+
+- Limite de cinco tentativas por conta dentro da janela de controle.
+- Bloqueio temporário de 15 minutos ao exceder o limite.
+- Persistência dos registros no PostgreSQL.
+- Identificadores armazenados utilizando hash SHA-256.
+- Incremento atômico do contador.
+- Reinicialização do contador após autenticação bem-sucedida.
+
+A proteção por conta está ativa independentemente da configuração de um proxy externo.
 
 ## Scripts disponíveis
 
-| Comando           | Descrição                            |
-| ----------------- | ------------------------------------ |
-| `npm run dev`     | Inicia o servidor de desenvolvimento |
-| `npm run build`   | Gera a build de produção             |
-| `npm run start`   | Inicia a aplicação em produção       |
-| `npm run lint`    | Executa o ESLint                     |
-| `npm run db:seed` | Executa o seed do banco              |
+| Comando            | Descrição                            |
+| ------------------ | ------------------------------------ |
+| `npm run dev`      | Inicia o ambiente de desenvolvimento |
+| `npm run build`    | Gera a build de produção             |
+| `npm run start`    | Executa a build de produção          |
+| `npm run lint`     | Executa o ESLint                     |
+| `npm run db:seed`  | Popula o banco de demonstração       |
+| `npx tsc --noEmit` | Verifica a tipagem TypeScript        |
 
-## Banco de dados
+## Validação do projeto
 
-O projeto utiliza PostgreSQL com Prisma ORM.
+Para verificar a qualidade do código:
 
-As migrations estão versionadas em:
-
-```text
-prisma/migrations/
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-O schema principal está em:
+Os testes funcionais manuais abrangem:
 
-```text
-prisma/schema.prisma
-```
+- Autenticação.
+- Controle de permissões dos três perfis.
+- Criação e atualização de chamados.
+- Atribuição de responsáveis.
+- Comentários e histórico.
+- Gerenciamento de usuários.
+- Atualização de perfil e senha.
+- Bloqueio por tentativas excessivas de login.
+- Pesquisa e filtros.
 
-A configuração do Prisma está em:
+## Limitações conhecidas
 
-```text
-prisma.config.ts
-```
+O SupportFlow foi desenvolvido como projeto de portfólio, com escopo definido para a versão 0.1.0.
 
-## Estrutura do projeto
+- O Rate Limiting por IP depende da configuração de um proxy confiável.
+- A limpeza periódica dos registros de tentativas não está automatizada.
+- A alteração de senha não invalida imediatamente todas as sessões anteriores.
+- A validação funcional é realizada manualmente.
+- A aplicação não possui ambiente público de produção.
 
-```text
-support-flow/
-├── prisma/
-│   ├── migrations/
-│   ├── schema.prisma
-│   └── seed.ts
-├── src/
-│   ├── actions/
-│   ├── generated/
-│   └── ...
-├── compose.yaml
-├── prisma.config.ts
-├── package.json
-├── .env.example
-└── README.md
-```
+## Objetivo do projeto
 
-## Desenvolvimento
+Demonstrar competências práticas em desenvolvimento de software:
 
-O SupportFlow é um projeto em evolução, desenvolvido com foco em boas práticas de engenharia de software, organização de código, segurança e arquitetura backend.
+- Desenvolvimento full-stack.
+- Modelagem de bancos de dados relacionais.
+- Autenticação e autorização.
+- Segurança de aplicações web.
+- Implementação de regras de negócio.
+- Organização e manutenção de código.
+- Controle de versão.
+- Utilização de ambientes containerizados.
 
-O objetivo é evoluir a aplicação para uma solução de suporte técnico com características de um produto SaaS.
+## Status
+
+Versão 0.1.0 — escopo funcional concluído.
 
 ## Licença
 
-Projeto em desenvolvimento para fins de estudo e portfólio profissional.
+Projeto desenvolvido para fins educacionais e de portfólio profissional.
