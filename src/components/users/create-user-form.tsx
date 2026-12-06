@@ -90,8 +90,8 @@ export function CreateUserForm() {
             type="password"
             required
             minLength={12}
-maxLength={72}
-placeholder="Mínimo de 12 caracteres"
+            maxLength={72}
+            placeholder="Mínimo de 12 caracteres"
             className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
         </div>

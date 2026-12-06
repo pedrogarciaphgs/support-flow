@@ -80,8 +80,8 @@ export function ChangePasswordForm() {
             name="newPassword"
             type="password"
             minLength={12}
-maxLength={72}
-placeholder="Mínimo de 12 caracteres"
+            maxLength={72}
+            placeholder="Mínimo de 12 caracteres"
             required
             autoComplete="new-password"
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
@@ -100,7 +100,9 @@ placeholder="Mínimo de 12 caracteres"
             id="confirmPassword"
             name="confirmPassword"
             type="password"
-            minLength={6}
+            minLength={12}
+            maxLength={72}
+            placeholder="Mínimo de 12 caracteres"
             required
             autoComplete="new-password"
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
