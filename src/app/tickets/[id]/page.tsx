@@ -135,7 +135,7 @@ export default async function TicketDetailsPage({
 }: TicketDetailsPageProps) {
   const session = await auth();
 
-  if (!session?.user) {
+  if (!session?.user?.id) {
     redirect("/login");
   }
 
@@ -191,13 +191,8 @@ export default async function TicketDetailsPage({
     notFound();
   }
 
-  const [agents, history] = await Promise.all([
+  const [users, history] = await Promise.all([
     prisma.user.findMany({
-      where: {
-        role: {
-          in: ["ADMIN", "AGENT"],
-        },
-      },
 
       orderBy: {
         name: "asc",
@@ -206,6 +201,8 @@ export default async function TicketDetailsPage({
       select: {
         id: true,
         name: true,
+        role: true,
+        isActive: true,
       },
     }),
 
@@ -227,6 +224,10 @@ export default async function TicketDetailsPage({
       },
     }),
   ]);
+
+  const agents = users
+    .filter((user) => user.isActive && (user.role === "ADMIN" || user.role === "AGENT"))
+    .map(({ id, name }) => ({ id, name }));
 
   return (
     <main className="flex min-h-screen bg-slate-100">
@@ -364,7 +365,7 @@ export default async function TicketDetailsPage({
                             {formatHistoryValue(
                               item.action,
                               item.oldValue,
-                              agents,
+                              users,
                             )}
                           </span>
 
@@ -374,7 +375,7 @@ export default async function TicketDetailsPage({
                             {formatHistoryValue(
                               item.action,
                               item.newValue,
-                              agents,
+                              users,
                             )}
                           </span>
                         </div>
@@ -499,7 +500,11 @@ export default async function TicketDetailsPage({
                 <UpdateTicketForm
                   ticketId={ticket.id}
                   currentStatus={ticket.status}
-                  currentAssignedToId={ticket.assignedToId}
+                  currentAssignedToId={
+                    agents.some((agent) => agent.id === ticket.assignedToId)
+                      ? ticket.assignedToId
+                      : null
+                  }
                   agents={agents}
                   isAdmin={session.user.role === "ADMIN"}
                 />
