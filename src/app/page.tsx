@@ -1,41 +1,57 @@
+
 import { CircleCheckBig, Clock3, Headphones, TicketCheck } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { RecentTickets } from "@/components/dashboard/recent-tickets";
 import { SummaryCard } from "@/components/dashboard/summary-card";
 import { Header } from "@/components/layout/header";
 import { Sidebar } from "@/components/layout/sidebar";
 import { prisma } from "@/lib/prisma";
-import { redirect } from "next/navigation";
-
 import { auth } from "@/auth";
 
 export default async function Home() {
   const session = await auth();
 
-  if (!session?.user) {
+  if (!session?.user?.id) {
     redirect("/login");
   }
+
+  const isPrivileged =
+    session.user.role === "ADMIN" ||
+    session.user.role === "AGENT";
+
+  const where = isPrivileged
+    ? {}
+    : {
+        requesterId: session.user.id,
+      };
+
   const [openTickets, inProgressTickets, resolvedTickets, totalTickets] =
     await Promise.all([
       prisma.ticket.count({
         where: {
+          ...where,
           status: "OPEN",
         },
       }),
 
       prisma.ticket.count({
         where: {
+          ...where,
           status: "IN_PROGRESS",
         },
       }),
 
       prisma.ticket.count({
         where: {
+          ...where,
           status: "RESOLVED",
         },
       }),
 
-      prisma.ticket.count(),
+      prisma.ticket.count({
+        where,
+      }),
     ]);
 
   const summaryCards = [
@@ -60,7 +76,9 @@ export default async function Home() {
     {
       title: "Total de chamados",
       value: totalTickets,
-      description: "Registrados no sistema",
+      description: isPrivileged
+        ? "Registrados no sistema"
+        : "Seus chamados registrados",
       icon: Clock3,
     },
   ];

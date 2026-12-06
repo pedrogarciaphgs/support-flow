@@ -9,9 +9,9 @@ import { Sidebar } from "@/components/layout/sidebar";
 export default async function SettingsPage() {
   const session = await auth();
 
-  if (!session?.user) {
-    redirect("/login");
-  }
+  if (!session?.user?.id) {
+  redirect("/login");
+}
 
   const isAdmin = session.user.role === "ADMIN";
 

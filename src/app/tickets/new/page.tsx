@@ -9,9 +9,9 @@ import { CreateTicketForm } from "@/components/tickets/create-ticket-form";
 export default async function NewTicketPage() {
   const session = await auth();
 
-  if (!session?.user) {
-    redirect("/login");
-  }
+  if (!session?.user?.id) {
+  redirect("/login");
+}
 
   return (
     <main className="flex min-h-screen bg-slate-100">

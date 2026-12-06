@@ -1,3 +1,4 @@
+
 import { redirect } from "next/navigation";
 import { TicketCheck } from "lucide-react";
 
@@ -7,7 +8,7 @@ import { LoginForm } from "@/components/auth/login-form";
 export default async function LoginPage() {
   const session = await auth();
 
-  if (session?.user) {
+  if (session?.user?.id) {
     redirect("/");
   }
 
@@ -19,7 +20,9 @@ export default async function LoginPage() {
             <TicketCheck size={25} />
           </div>
 
-          <span className="text-2xl font-bold text-slate-900">SupportFlow</span>
+          <span className="text-2xl font-bold text-slate-900">
+            SupportFlow
+          </span>
         </div>
 
         <div className="mt-8 text-center">
@@ -33,13 +36,6 @@ export default async function LoginPage() {
         </div>
 
         <LoginForm />
-
-        <div className="mt-6 rounded-lg bg-slate-50 p-4 text-xs leading-5 text-slate-500">
-          <p className="font-semibold text-slate-700">Usuário de teste</p>
-
-          <p>pedro@supportflow.dev</p>
-          <p>Senha: 123456</p>
-        </div>
       </section>
     </main>
   );

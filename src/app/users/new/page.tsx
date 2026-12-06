@@ -8,9 +8,9 @@ import { auth } from "@/auth";
 export default async function NewUserPage() {
   const session = await auth();
 
-  if (!session?.user) {
-    redirect("/login");
-  }
+  if (!session?.user?.id) {
+  redirect("/login");
+}
 
   if (session.user.role !== "ADMIN") {
     redirect("/");
